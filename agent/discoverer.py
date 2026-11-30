@@ -92,7 +92,7 @@ Evaluate this domain as a newsletter source."""
 
         try:
             response = client.messages.create(
-                model="claude-sonnet-4-5",
+                model="claude-sonnet-5-5",
                 max_tokens=200,
                 system=EVAL_PROMPT,
                 messages=[{"role": "user", "content": prompt}],

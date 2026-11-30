@@ -102,7 +102,7 @@ Return JSON: {{"scores": [{{"url_hash": "...", "relevance_score": 0.0, "topic_ta
 
         try:
             response = client.messages.create(
-                model="claude-sonnet-4-5",
+                model="claude-sonnet-5-5",
                 max_tokens=8192,
                 system=SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": user_message}],

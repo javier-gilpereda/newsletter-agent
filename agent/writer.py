@@ -111,7 +111,7 @@ Write the newsletter now. Return JSON matching this schema:
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=8192,
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": user_message}],
@@ -131,7 +131,7 @@ Write the newsletter now. Return JSON matching this schema:
     if newsletter.estimated_word_count > 2300:
         logger.warning("Newsletter over word limit (%d words), requesting trim", newsletter.estimated_word_count)
         trim_response = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             max_tokens=8192,
             system=SYSTEM_PROMPT,
             messages=[
