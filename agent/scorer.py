@@ -3,6 +3,7 @@ import logging
 import re
 import anthropic
 
+from agent import claude_client
 from agent.exceptions import LowCreditsError
 from agent.models import RawArticle, ArticleScore, ArticleScoreList, ScoredArticle
 
@@ -101,13 +102,12 @@ Return JSON: {{"scores": [{{"url_hash": "...", "relevance_score": 0.0, "topic_ta
 """
 
         try:
-            response = client.messages.create(
-                model="claude-sonnet-5-5",
-                max_tokens=8192,
+            raw = claude_client.json_call(
+                client,
                 system=SYSTEM_PROMPT,
-                messages=[{"role": "user", "content": user_message}],
+                user_message=user_message,
+                max_tokens=8192,
             )
-            raw = response.content[0].text.strip()
             # Strip markdown code fences if present
             if raw.startswith("```"):
                 raw = "\n".join(raw.split("\n")[1:-1])

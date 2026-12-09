@@ -8,6 +8,7 @@ import json
 from urllib.parse import urlparse
 
 from anthropic import Anthropic
+from agent import claude_client
 from db import database
 
 logger = logging.getLogger(__name__)
@@ -91,13 +92,12 @@ Existing sources already include: {', '.join(existing_names)}
 Evaluate this domain as a newsletter source."""
 
         try:
-            response = client.messages.create(
-                model="claude-sonnet-5-5",
-                max_tokens=200,
+            raw = claude_client.json_call(
+                client,
                 system=EVAL_PROMPT,
-                messages=[{"role": "user", "content": prompt}],
+                user_message=prompt,
+                max_tokens=2000,
             )
-            raw = response.content[0].text.strip()
             if raw.startswith("```"):
                 raw = "\n".join(raw.split("\n")[1:-1])
             result = json.loads(raw)

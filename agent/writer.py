@@ -3,6 +3,7 @@ import logging
 import requests
 import anthropic
 
+from agent import claude_client
 from agent.exceptions import LowCreditsError
 from agent.models import ScoredArticle, SelectedArticles, Newsletter
 
@@ -110,18 +111,25 @@ Write the newsletter now. Return JSON matching this schema:
 """
 
     try:
-        response = client.messages.create(
-            model="claude-sonnet-5-5",
-            max_tokens=8192,
+        raw = claude_client.json_call(
+            client,
             system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": user_message}],
+            user_message=user_message,
+            max_tokens=16384,
         )
     except anthropic.APIStatusError as e:
         if "credit balance" in str(e).lower():
             raise LowCreditsError() from e
         raise
+    except claude_client.TruncatedResponseError:
+        logger.warning("Newsletter response truncated; retrying once with a larger budget")
+        raw = claude_client.json_call(
+            client,
+            system=SYSTEM_PROMPT,
+            user_message=user_message,
+            max_tokens=32768,
+        )
 
-    raw = response.content[0].text.strip()
     if raw.startswith("```"):
         raw = "\n".join(raw.split("\n")[1:-1])
 
@@ -130,17 +138,14 @@ Write the newsletter now. Return JSON matching this schema:
     # Trim if over limit with a retry
     if newsletter.estimated_word_count > 2300:
         logger.warning("Newsletter over word limit (%d words), requesting trim", newsletter.estimated_word_count)
-        trim_response = client.messages.create(
-            model="claude-sonnet-5-5",
-            max_tokens=8192,
+        raw2 = claude_client.json_call(
+            client,
             system=SYSTEM_PROMPT,
-            messages=[
-                {"role": "user", "content": user_message},
-                {"role": "assistant", "content": raw},
-                {"role": "user", "content": "The newsletter is too long. Please shorten the summary section entries to ~60 words each and return the updated JSON."},
-            ],
+            user_message=user_message,
+            max_tokens=16384,
+            extra_messages=[{"role": "assistant", "content": raw}],
+            follow_up="The newsletter is too long. Please shorten the summary section entries to ~60 words each and return the updated JSON.",
         )
-        raw2 = trim_response.content[0].text.strip()
         if raw2.startswith("```"):
             raw2 = "\n".join(raw2.split("\n")[1:-1])
         newsletter = Newsletter.model_validate_json(raw2)
